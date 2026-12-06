@@ -1,12 +1,13 @@
 import { fields, seedRecords } from '../domain/records'
 import { controls } from '../domain/controls'
+import { closingScenario, closingTasks, planSchedule } from '../domain/schedule'
 import { readState, writeState } from './storage'
 import { evaluate } from '../domain/analysis'
 import { validateFields } from './validation'
-import type { Item, Parameters, Role, Snapshot, State } from './types'
+import type { Item, Parameters, Role, ScheduleRecord, Snapshot, State } from './types'
 
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], schedules: [], role: 'operator' }
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -65,6 +66,13 @@ export function createWorkspace() {
       if (current.handoffs.some(handoff => handoff.runId === runId)) return '这份记录已签发。'
       const handoffs = [{ runId, at: new Date().toISOString(), note: note.trim() }, ...current.handoffs]
       return commit({ ...current, handoffs })
+    },
+    schedule() {
+      if (current.role === 'reader') return '访客仅可查看已有结论。'
+      if (current.schedules.length) return '此时段已有一组排班，两处同时提交只认一组。'
+      const plan = planSchedule(closingTasks, closingScenario.totalMinutes, closingScenario.switchMinutes, closingScenario.installed)
+      const record: ScheduleRecord = { id: crypto.randomUUID(), at: new Date().toISOString(), ...plan }
+      return commit({ ...current, schedules: [record, ...current.schedules] })
     },
   }
 }

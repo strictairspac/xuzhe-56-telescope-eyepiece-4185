@@ -16,4 +16,12 @@ export type Parameters = Record<string, InputValue>
 export type Role = 'operator' | 'reviewer' | 'reader'
 export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
 export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+
+export type WatchKind = 'short' | 'long'
+export type ScheduleTask = { id: string; name: string; telescope: string; need: number; kind: WatchKind }
+export type ScheduleSlot = { from: number; to: number; kind: 'observe' | 'switch'; label: string; telescope: string; taskId?: string }
+export type ScheduleOutcome = { task: ScheduleTask; observed: number; longestRun: number; completed: boolean }
+export type SchedulePlan = { totalMinutes: number; switchMinutes: number; installed: string; slots: ScheduleSlot[]; outcomes: ScheduleOutcome[] }
+export type ScheduleRecord = SchedulePlan & { id: string; at: string }
+
+export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; schedules: ScheduleRecord[]; role: Role }
